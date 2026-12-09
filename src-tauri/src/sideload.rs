@@ -234,11 +234,14 @@ pub async fn install_muse_operation(
             None => return op.fail("install", AppError::NoDeviceSelected),
         }
     };
+    let email = op.fail_if_err("install", SideloaderGuard::take(&sideloader_state).map(|mut g| g.get_mut().get_email().to_string()))?;
     op.fail_if_err(
         "install",
         sideload(device_state, sideloader_state, dest.to_string_lossy().to_string()).await,
     )?;
     let _ = tokio::fs::remove_file(&dest).await;
+    // what Muse needs to sign its own updates on the phone (the key never leaves the PC/phone pair)
+    let signing = op.fail_if_err("pairing", signing_payload(&handle, &email))?;
     op.move_on("install", "pairing")?;
     let info = op.fail_if_err("pairing", get_app_info(&device.info, "Muse").await)?;
     let Some(info) = info else {
@@ -257,8 +260,41 @@ pub async fn install_muse_operation(
     )?;
     op.fail_if_err(
         "pairing",
-        place_file(device.pairing, &provider, info.bundle_id, info.path).await,
+        place_file(device.pairing, &provider, info.bundle_id.clone(), info.path).await,
     )?;
+    if let Some(signing) = signing {
+        op.fail_if_err(
+            "pairing",
+            place_file(signing, &provider, info.bundle_id, MUSE_SIGNING_FILE.to_string()).await,
+        )?;
+    }
     op.complete("pairing")?;
     Ok(())
+}
+
+/// File in Muse's Documents with the signing identity; Muse moves it to private storage.
+const MUSE_SIGNING_FILE: &str = "MuseSigning.plist";
+/// Machine name the certificate is registered under (see account.rs).
+const MACHINE_NAME: &str = "iloader";
+
+/// The certificate's private key (as stored by isideload for this Apple ID) + the names
+/// Muse needs to find the same certificate again. None if no key is stored.
+fn signing_payload(handle: &AppHandle, email: &str) -> Result<Option<Vec<u8>>, AppError> {
+    use sha2::{Digest, Sha256};
+    let email = email.to_lowercase();
+    let hash: String = Sha256::digest(email.as_bytes()).iter().map(|b| format!("{b:02x}")).collect();
+    let storage = crate::secure_storage::create_sideloading_storage(handle)?;
+    let key = storage
+        .retrieve_data(&format!("{hash}/key"))
+        .map_err(|e| AppError::Storage("Failed to read the signing key".into(), e.to_string()))?;
+    let Some(key) = key else { return Ok(None) };
+    let mut dict = plist::Dictionary::new();
+    dict.insert("email".into(), plist::Value::String(email));
+    dict.insert("machine_name".into(), plist::Value::String(MACHINE_NAME.into()));
+    dict.insert("private_key".into(), plist::Value::Data(key));
+    let mut out = Vec::new();
+    plist::Value::Dictionary(dict)
+        .to_writer_xml(&mut out)
+        .map_err(|e| AppError::Misc(format!("Failed to write signing file: {e}")))?;
+    Ok(Some(out))
 }
