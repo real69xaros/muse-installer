@@ -306,5 +306,27 @@
     "updating": "Updating...",
     "downloaded_restarting": "Update downloaded! Restarting app...",
     "failed_download": "Failed to download update: {{error}}"
+  },
+  "tutorial": {
+    "label": "Before you start",
+    "hide": "Hide",
+    "show": "Guide",
+    "before_title": "Before you press “Install Muse”",
+    "step1_title": "Get LocalDevVPN on the iPhone",
+    "step1_text": "Free on the App Store. Open it once and allow the VPN. It lets Muse renew itself without a computer.",
+    "step2_title": "Connect the iPhone with a cable",
+    "step2_text": "Unlock it and tap “Trust” when it asks about this computer.",
+    "step3_title": "Sign in with your Apple ID (left)",
+    "step3_text": "A free Apple ID is enough. If it asks for a 2FA code, enter the one sent to your devices.",
+    "step4_title": "Anisette server: Jkcoxson",
+    "step4_text": "Already selected in Settings below, leave it. Nothing to download for it.",
+    "after_title": "After installing, on the iPhone",
+    "step5_title": "Trust your Apple ID",
+    "step5_text": "Settings → General → VPN & Device Management → your email → Trust.",
+    "step6_title": "Turn on Developer Mode",
+    "step6_text": "Settings → Privacy & Security → Developer Mode → on. The iPhone restarts; then tap “Turn On”.",
+    "step7_title": "Set up auto-refresh",
+    "step7_text": "Open LocalDevVPN, then Muse → Settings → Auto-refresh → enter the same Apple ID → “Refresh now”.",
+    "note": "You only need the computer this one time. After that Muse renews every week and updates by itself."
   }
 }

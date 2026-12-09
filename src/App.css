@@ -22,10 +22,11 @@
   --glass-surface: #1c1c1e;
   --glass-surface-alt: #2c2c2e;
   --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-highlight: #0a84ff;
+  --glass-highlight: #c7536a;
   --text-muted: #8e8e93;
-  --accent-primary: #0a84ff;
-  --accent-secondary: #007aff;
+  --accent-primary: #c7536a;
+  --accent-secondary: #834278;
+  --muse-gradient: linear-gradient(135deg, #543879 0%, #834278 35%, #c7536a 68%, #f36c5b 100%);
   --success: #30d158;
   --danger: #ff453a;
 }
@@ -369,4 +370,172 @@ h2,
 h3,
 h4 {
   margin: 0.5rem 0;
+}
+
+/* ---------- Muse look ---------- */
+.workspace {
+  background:
+    radial-gradient(900px 420px at 12% -10%, rgba(131, 66, 120, 0.28), transparent 60%),
+    radial-gradient(800px 380px at 100% 0%, rgba(243, 108, 91, 0.16), transparent 60%),
+    #0f0e12;
+}
+
+.workspace-header {
+  background: rgba(20, 18, 24, 0.75);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(199, 83, 106, 0.18);
+}
+
+.logo {
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 16px;
+  box-shadow: 0 6px 24px rgba(199, 83, 106, 0.35);
+}
+
+.title {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: var(--muse-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.version-pill {
+  background: rgba(199, 83, 106, 0.12);
+  border-color: rgba(199, 83, 106, 0.35);
+  color: #f6c4bd;
+}
+
+.glass-card {
+  background: rgba(30, 27, 35, 0.85);
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+button.primary {
+  background: var(--muse-gradient);
+  border: none;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding: 0.95rem 1.4rem;
+  border-radius: 14px;
+  box-shadow: 0 8px 28px rgba(199, 83, 106, 0.35);
+  transition: filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--muse-gradient);
+  filter: brightness(1.08);
+  box-shadow: 0 10px 34px rgba(243, 108, 91, 0.45);
+}
+
+.muse-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.9rem;
+  padding-top: 1.8rem;
+  padding-bottom: 1.6rem;
+}
+
+.muse-hero .action-row {
+  width: 100%;
+  max-width: 460px;
+}
+
+.muse-hero .action-row button {
+  width: 100%;
+}
+
+.hero-logo {
+  width: 96px;
+  height: 96px;
+  border-radius: 24px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 14px 48px rgba(199, 83, 106, 0.4);
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.lang-button {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #f6a196;
+  font-size: 0.85rem;
+}
+
+.link-button:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+}
+
+.tutorial-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.6rem;
+}
+
+.tutorial h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+  color: #f6c4bd;
+}
+
+.tutorial-steps {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.tutorial-steps li::marker {
+  color: #f36c5b;
+  font-weight: 700;
+}
+
+.tutorial-steps strong {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.tutorial-steps span {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  user-select: text;
+}
+
+.tutorial-note {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(199, 83, 106, 0.1);
+  border: 1px solid rgba(199, 83, 106, 0.25);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 900px) {
+  .tutorial-columns {
+    grid-template-columns: 1fr;
+  }
 }

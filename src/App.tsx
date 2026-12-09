@@ -3,12 +3,7 @@ import "./App.css";
 import { AppleID } from "./AppleID";
 import { Device, DeviceInfo } from "./Device";
 import { invoke } from "@tauri-apps/api/core";
-import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import {
-  sideloadOperation,
-  installSideStoreOperation,
-  installLiveContainerOperation,
   installMuseOperation,
   installDriversOperation,
   Operation,
@@ -28,11 +23,18 @@ import logo from "./muse.svg";
 import { GlassCard } from "./components/GlassCard";
 import { useTranslation } from "react-i18next";
 import { useStore } from "./StoreContext";
+import { Tutorial } from "./components/Tutorial";
+import i18n from "./i18next";
 import { usePlatform } from "./PlatformContext";
 
 function App() {
   // the same anisette server the Apple ID login uses (AppleID.tsx); Muse uses it on the phone too
   const [anisetteServer] = useStore<string>("anisetteServer3-1", "mac-ani.jkcoxson.com");
+  // Greek by default, a small button switches to English
+  const [lang, setLang] = useStore<string>("museLang", "el");
+  useEffect(() => {
+    i18n.changeLanguage(lang);
+  }, [lang]);
   const { t } = useTranslation();
 
   const [operationState, setOperationState] = useState<OperationState | null>(
@@ -74,7 +76,6 @@ function App() {
 
   // Windows: Apple's iPhone driver (usbmuxd) must be there before anything works
   const [driversReady, setDriversReady] = useState<boolean>(true);
-  const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
   const checkDrivers = useCallback(async () => {
     try {
       setDriversReady(await invoke<boolean>("drivers_ready"));
@@ -195,32 +196,24 @@ function App() {
   return (
     <main className="workspace">
       <header className="workspace-header">
-        <div className="header-left">
-          <div className="title-block">
-            <img src={logo} alt={t("app.logo_alt")} className="logo" />
-            <div>
-              <h1 className="title">{t("app.muse_title")}</h1>
-              <p className="subtitle">{t("app.muse_subtitle")}</p>
-            </div>
+        <div className="title-block">
+          <img src={logo} alt={t("app.logo_alt")} className="logo" />
+          <div>
+            <h1 className="title">{t("app.muse_title")}</h1>
+            <p className="subtitle">{t("app.muse_subtitle")}</p>
           </div>
-          <span className="version-pill">
-            {t("version")} {version}
-          </span>
         </div>
         <div className="header-actions">
           <button
-            className="toolbar-button"
-            onClick={async () => {
-              try {
-                await openUrl("https://github.com/nab138/iloader");
-              } catch (error) {
-                console.error("Failed to open GitHub link", error);
-                toast.error(t("app.open_github_failed"));
-              }
-            }}
+            className="lang-button"
+            onClick={() => setLang(lang === "el" ? "en" : "el")}
+            title={lang === "el" ? "English" : "Ελληνικά"}
           >
-            {t("app.based_on")}
+            {lang === "el" ? "EN" : "ΕΛ"}
           </button>
+          <span className="version-pill">
+            {t("version")} {version}
+          </span>
         </div>
       </header>
       <div className="workspace-body">
@@ -291,6 +284,7 @@ function App() {
           </section>
         </aside>
         <section className="workspace-content">
+          <Tutorial />
           <section className="workspace-section">
             <div className="section-header">
               <p className="section-label">{t("app.devices")}</p>
@@ -316,7 +310,8 @@ function App() {
             <div className="section-header">
               <p className="section-label">Muse</p>
             </div>
-            <GlassCard className="panel">
+            <GlassCard className="panel muse-hero">
+              <img src={logo} alt="" className="hero-logo" />
               {!driversReady && (
                 <div className="action-row single-row">
                   <p>{t("app.drivers_missing")}</p>
@@ -346,89 +341,6 @@ function App() {
                 </button>
               </div>
               <p className="section-hint">{t("app.install_muse_hint")}</p>
-              <button className="toolbar-button" onClick={() => setShowAdvanced(!showAdvanced)}>
-                {t("app.advanced")} {showAdvanced ? "▴" : "▾"}
-              </button>
-              {showAdvanced && (
-              <div className="action-row single-row">
-                <button
-                  onClick={() => {
-                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
-                    startOperation(installSideStoreOperation, {
-                      nightly: false,
-                      liveContainer: false,
-                    }).catch((e) => {
-                      console.log(e.type);
-                      console.error(e.message);
-                    });
-                  }}
-                >
-                  {t("app.sidestore_stable")}
-                </button>
-                <button
-                  onClick={() => {
-                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
-                    startOperation(installSideStoreOperation, {
-                      nightly: true,
-                      liveContainer: false,
-                    }).catch((e) => {
-                      console.log(e.type);
-                      console.error(e.message);
-                    });
-                  }}
-                >
-                  {t("app.sidestore_nightly")}
-                </button>
-                <button
-                  onClick={() => {
-                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
-                    startOperation(installLiveContainerOperation, {
-                      nightly: false,
-                      liveContainer: true,
-                    }).catch((e) => {
-                      console.log(e.type);
-                      console.error(e.message);
-                    });
-                  }}
-                >
-                  {t("app.livecontainer_sidestore_stable")}
-                </button>
-                <button
-                  onClick={() => {
-                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
-                    startOperation(installLiveContainerOperation, {
-                      nightly: true,
-                      liveContainer: true,
-                    }).catch((e) => {
-                      console.log(e.type);
-                      console.error(e.message);
-                    });
-                  }}
-                >
-                  {t("app.livecontainer_sidestore_nightly")}
-                </button>
-                <button
-                  onClick={async () => {
-                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
-                    let path = await openFileDialog({
-                      multiple: false,
-                      filters: [
-                        { name: t("app.ipa_files"), extensions: ["ipa"] },
-                      ],
-                    });
-                    if (!path) return;
-                    startOperation(sideloadOperation, {
-                      appPath: path as string,
-                    }).catch((e) => {
-                      console.log(e.type);
-                      console.error(e.message);
-                    });
-                  }}
-                >
-                  {t("app.import_ipa")}
-                </button>
-              </div>
-              )}
             </GlassCard>
           </section>
           <section className="workspace-section">

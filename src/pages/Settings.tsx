@@ -6,12 +6,8 @@ import { Modal } from "../components/Modal";
 import { Dropdown } from "../components/Dropdown";
 import { toast } from "sonner";
 import { invoke } from "@tauri-apps/api/core";
-import { useError } from "../ErrorContext";
 import { Virtuoso } from "react-virtuoso";
-import { useDialog } from "../DialogContext";
-import { Trans, useTranslation } from "react-i18next";
-import i18n, { sortedLanguages } from "../i18next";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { useTranslation } from "react-i18next";
 import { DeviceInfo } from "../Device";
 
 type SettingsProps = {
@@ -47,8 +43,6 @@ let anisetteServers = [
 ];
 
 export const Settings = ({
-  ensureSelectedDevice,
-  setSelectedDevice,
   platform,
   shortcutLabel,
   checkKeyring,
@@ -70,8 +64,6 @@ export const Settings = ({
   const [logsOpen, setLogsOpen] = useState(false);
   const [logLevelFilter, setLogLevelFilter] = useState("3");
   const logs = useLogs();
-  const { err } = useError();
-  const { confirm } = useDialog();
 
   const anisetteOptions = anisetteServers.map(([value, label]) => ({
     value,
@@ -88,11 +80,6 @@ export const Settings = ({
     return log.level >= Number(logLevelFilter);
   });
 
-  const [lang, setLang] = useStore<string>("lang", "en");
-
-  useEffect(() => {
-    i18n.changeLanguage(lang);
-  }, [lang]);
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -127,91 +114,8 @@ export const Settings = ({
           options={anisetteOptions}
           value={anisetteServer}
           onChange={setAnisetteServer}
-          allowCustom
-          defaultCustomValue="ani.yourserver.com"
-          customPlaceholder={t("settings.custom_anisette_placeholder")}
-          customLabel={t("settings.custom_anisette")}
-          customToggleLabel={t("settings.use_custom_anisette")}
-          presetToggleLabel={t("settings.back_preset_servers")}
         />
-        <div>
-          <Dropdown
-            label={t("app.language")}
-            labelId="language"
-            options={sortedLanguages.map(([value, label]) => ({
-              value,
-              label,
-            }))}
-            value={lang}
-            onChange={setLang}
-          />
-          <p className="settings-hint" style={{ margin: 0 }}>
-            <Trans
-              i18nKey="settings.language_hint"
-              components={{
-                translation: (
-                  <span
-                    onClick={() =>
-                      openUrl(
-                        "https://github.com/nab138/iloader?tab=readme-ov-file#translating",
-                      )
-                    }
-                    role="link"
-                    className="error-link"
-                  />
-                ),
-              }}
-            />
-          </p>
-        </div>
         <div className="settings-buttons">
-          <button
-            className="action-button danger"
-            onClick={() =>
-              confirm(
-                t("settings.reset_anisette_title"),
-                t("settings.reset_anisette_message"),
-                () =>
-                  toast.promise(invoke("reset_anisette_state"), {
-                    loading: t("settings.resetting_anisette_state"),
-                    success: (didReset) =>
-                      didReset
-                        ? t("settings.anisette_state_reset_success")
-                        : t("settings.anisette_state_not_found"),
-                    error: (e) =>
-                      err(t("settings.failed_reset_anisette_state"), e),
-                  }),
-              )
-            }
-          >
-            {t("settings.reset_anisette_title")}
-          </button>
-          <button
-            className="action-button danger"
-            onClick={() => {
-              if (!ensureSelectedDevice()) return;
-              confirm(
-                t("settings.delete_stored_rppairing"),
-                t("settings.delete_stored_rppairing_message"),
-                () =>
-                  toast.promise(
-                    async () => {
-                      await invoke("delete_stored_rppairing");
-                      await invoke("set_selected_device");
-                      setSelectedDevice(null);
-                    },
-                    {
-                      loading: t("settings.deleting_stored_rppairing"),
-                      success: t("settings.stored_rppairing_deleted_success"),
-                      error: (e) =>
-                        err(t("settings.failed_delete_stored_rppairing"), e),
-                    },
-                  ),
-              );
-            }}
-          >
-            {t("settings.delete_stored_rppairing")}
-          </button>
           <button onClick={() => setLogsOpen(true)}>
             {t("settings.view_logs")}
             <span

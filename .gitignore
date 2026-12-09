@@ -26,4 +26,4 @@ dist-ssr
 keys
 *.mobileprovision
 
-dockerfile
+dockerfile.claude/
