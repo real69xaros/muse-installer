@@ -2532,7 +2532,7 @@ dependencies = [
 
 [[package]]
 name = "iloader"
-version = "2.4.4"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "futures",
@@ -2547,6 +2547,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "strum",
  "tauri",
  "tauri-build",
@@ -5987,6 +5988,7 @@ dependencies = [
  "libc",
  "mio",
  "pin-project-lite",
+ "signal-hook-registry",
  "socket2",
  "tokio-macros",
  "windows-sys 0.61.2",

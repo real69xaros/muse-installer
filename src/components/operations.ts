@@ -88,3 +88,26 @@ export const sideloadOperation = {
     },
   ],
 };
+
+export const installMuseOperation: Operation = {
+  id: "install_muse",
+  titleKey: "operations.install_muse_title",
+  successTitleKey: "operations.install_muse_success_title",
+  successMessageKey: "operations.install_muse_success_message",
+  steps: [
+    { id: "download", titleKey: "operations.install_muse_step_download" },
+    { id: "install", titleKey: "operations.install_muse_step_install" },
+    { id: "pairing", titleKey: "operations.install_muse_step_pairing" },
+  ],
+};
+
+export const installDriversOperation: Operation = {
+  id: "install_drivers",
+  titleKey: "operations.install_drivers_title",
+  successTitleKey: "operations.install_drivers_success_title",
+  successMessageKey: "operations.install_drivers_success_message",
+  steps: [
+    { id: "download", titleKey: "operations.install_drivers_step_download" },
+    { id: "install", titleKey: "operations.install_drivers_step_install" },
+  ],
+};

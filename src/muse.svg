@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="115 105 770 770"><defs>
+    <linearGradient id="museGrad" gradientUnits="userSpaceOnUse" x1="325" y1="220" x2="675" y2="550">
+      <stop offset="0%" stop-color="#543879" />
+      <stop offset="35%" stop-color="#834278" />
+      <stop offset="68%" stop-color="#C7536A" />
+      <stop offset="100%" stop-color="#F36C5B" />
+    </linearGradient>
+  </defs><rect x="115" y="105" width="770" height="770" fill="#1B1920"/><path d="M 362 258
+       C 340 264, 326 244, 333 222
+       C 340 200, 372 196, 392 214
+       C 410 230, 405 265, 388 308
+       C 368 358, 340 398, 340 448
+       C 340 508, 370 554, 412 580
+       L 412 412
+       L 500 505
+       L 588 412
+       L 588 580
+       C 630 554, 660 508, 660 448
+       C 660 398, 632 358, 612 308
+       C 595 265, 590 230, 608 214
+       C 628 196, 660 200, 667 222
+       C 674 244, 660 264, 638 258" fill="none" stroke="url(#museGrad)" stroke-width="27" stroke-linecap="round" stroke-linejoin="round" /><g fill="none" stroke="#EFEAE6" stroke-width="9.5" stroke-linecap="butt" stroke-linejoin="round">
+    <!-- M -->
+    <path d="M 307 786 V 706 L 345.5 775 L 384 706 V 786" />
+    <!-- U -->
+    <path d="M 419 702 V 750 A 34 31 0 0 0 487 750 V 702" />
+    <!-- S -->
+    <path d="M 580 715 C 572 705, 560 702, 548 702 C 529 702, 518 712, 518 724 C 518 736, 529 740, 549 744 C 570 748, 582 753, 582 765 C 582 777, 569 786, 549 786 C 534 786, 522 781, 515 771" />
+    <!-- E -->
+    <path d="M 684 706.75 H 618 V 781.25 H 685 M 618 743.5 H 676" />
+  </g></svg>

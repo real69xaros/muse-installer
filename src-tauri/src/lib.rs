@@ -8,6 +8,7 @@ mod sideload;
 mod pairing;
 #[macro_use]
 mod secure_storage;
+mod drivers;
 mod error;
 mod logging;
 mod operation;
@@ -25,7 +26,8 @@ use crate::{
         place_pairing_cmd,
     },
     secure_storage::{force_disable_keyring, keyring_available},
-    sideload::{SideloaderMutex, install_sidestore_operation, sideload_operation},
+    drivers::{drivers_ready, install_drivers_operation},
+    sideload::{SideloaderMutex, install_muse_operation, install_sidestore_operation, sideload_operation},
 };
 use tauri::Manager;
 use tracing_subscriber::{Layer, Registry, fmt, layer::SubscriberExt, util::SubscriberInitExt};
@@ -34,7 +36,6 @@ use tracing_subscriber::{Layer, Registry, fmt, layer::SubscriberExt, util::Subsc
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::new().build())
@@ -113,6 +114,9 @@ pub fn run() {
             sideload_operation,
             set_selected_device,
             install_sidestore_operation,
+            install_muse_operation,
+            drivers_ready,
+            install_drivers_operation,
             get_certificates,
             revoke_certificate,
             list_app_ids,

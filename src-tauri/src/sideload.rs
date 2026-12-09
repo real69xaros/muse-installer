@@ -4,7 +4,7 @@ use crate::{
     device::{DeviceInfoMutex, get_provider, get_provider_from_connection, get_usbmuxd},
     error::AppError,
     operation::Operation,
-    pairing::{get_sidestore_info, place_file},
+    pairing::{get_app_info, get_sidestore_info, place_file},
 };
 use isideload::{
     sideload::{application::SpecialApp, sideloader::Sideloader},
@@ -203,5 +203,62 @@ pub async fn download(url: impl AsRef<str>, dest: &PathBuf) -> Result<(), AppErr
         AppError::Filesystem("Failed to write downloaded file".into(), e.to_string())
     })?;
 
+    Ok(())
+}
+
+/// The newest Muse for iPhone (unsigned; signed here with the user's Apple ID).
+const MUSE_IPA_URL: &str = "https://api.usemuse.space/app/download/Muse.ipa";
+
+/// Download Muse, sign & install it, then give Muse the pairing file so it can renew
+/// its own 7-day signature on the phone (Settings, Auto-refresh) without a PC.
+#[tauri::command]
+pub async fn install_muse_operation(
+    handle: AppHandle,
+    window: Window,
+    device_state: State<'_, DeviceInfoMutex>,
+    sideloader_state: State<'_, SideloaderMutex>,
+) -> Result<(), AppError> {
+    let op = Operation::new("install_muse".to_string(), &window);
+    op.start("download")?;
+    let dest = handle
+        .path()
+        .temp_dir()
+        .map_err(|e| AppError::Filesystem("Failed to get temp dir".into(), e.to_string()))?
+        .join("Muse.ipa");
+    op.fail_if_err("download", download(MUSE_IPA_URL, &dest).await)?;
+    op.move_on("download", "install")?;
+    let device = {
+        let device_guard = device_state.lock().unwrap();
+        match &*device_guard {
+            Some(d) => d.clone(),
+            None => return op.fail("install", AppError::NoDeviceSelected),
+        }
+    };
+    op.fail_if_err(
+        "install",
+        sideload(device_state, sideloader_state, dest.to_string_lossy().to_string()).await,
+    )?;
+    let _ = tokio::fs::remove_file(&dest).await;
+    op.move_on("install", "pairing")?;
+    let info = op.fail_if_err("pairing", get_app_info(&device.info, "Muse").await)?;
+    let Some(info) = info else {
+        return op.fail(
+            "pairing",
+            AppError::HouseArrest(
+                "Muse not found".into(),
+                "The device did not report Muse as installed".into(),
+            ),
+        );
+    };
+    let mut usbmuxd = op.fail_if_err("pairing", get_usbmuxd().await)?;
+    let provider = op.fail_if_err(
+        "pairing",
+        get_provider_from_connection(&device.info, &mut usbmuxd).await,
+    )?;
+    op.fail_if_err(
+        "pairing",
+        place_file(device.pairing, &provider, info.bundle_id, info.path).await,
+    )?;
+    op.complete("pairing")?;
     Ok(())
 }

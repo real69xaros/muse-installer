@@ -44,7 +44,15 @@
     "must_be_logged_in": "Πρέπει να έχετε συνδεθεί!",
     "must_select_device": "Πρέπει να επιλέξετε μια συσκευή!",
     "ipa_files": "Αρχεία IPA",
-    "logo_alt": "Λογότυπο iloader"
+    "logo_alt": "Λογότυπο Muse",
+    "muse_title": "Muse Installer",
+    "muse_subtitle": "Το Muse για iPhone, υπογεγραμμένο με το Apple ID σου",
+    "install_muse": "Εγκατάσταση Muse",
+    "install_muse_hint": "Κατεβάζει το τελευταίο Muse, το υπογράφει και ρυθμίζει την αυτόματη ανανέωση",
+    "drivers_missing": "Δεν υπάρχει ο driver της Apple για το iPhone.",
+    "install_drivers": "Εγκατάσταση driver της Apple",
+    "based_on": "Βασισμένο στο iloader",
+    "advanced": "Για προχωρημένους"
   },
   "apple_id": {
     "title": "Apple ID",
@@ -115,7 +123,18 @@
     "install_livecontainer_step_install": "Υπογραφή & εγκατάσταση του LiveContainer+SideStore",
     "install_livecontainer_step_pairing": "Τοποθέτηση αρχείου σύζευξης",
     "sideload_title": "Εγκατάσταση εφαρμογής",
-    "sideload_step_install": "Υπογραφή & εγκατάσταση εφαρμογής"
+    "sideload_step_install": "Υπογραφή & εγκατάσταση εφαρμογής",
+    "install_muse_title": "Εγκατάσταση Muse",
+    "install_muse_success_title": "Το Muse εγκαταστάθηκε!",
+    "install_muse_success_message": "Στο iPhone: Ρυθμίσεις > Γενικά > VPN και διαχείριση συσκευής > εμπιστεύσου το Apple ID σου. Μετά βάλε το LocalDevVPN από το App Store, άνοιξε Muse > Ρυθμίσεις > Αυτόματη ανανέωση και βάλε το ίδιο Apple ID. Το Muse θα ανανεώνεται μόνο του κάθε εβδομάδα, χωρίς υπολογιστή.",
+    "install_muse_step_download": "Λήψη του Muse",
+    "install_muse_step_install": "Υπογραφή & εγκατάσταση",
+    "install_muse_step_pairing": "Ρύθμιση αυτόματης ανανέωσης (pairing file)",
+    "install_drivers_title": "Εγκατάσταση driver της Apple",
+    "install_drivers_success_title": "Ο driver εγκαταστάθηκε",
+    "install_drivers_success_message": "Σύνδεσε το iPhone και πάτα «Εμπιστοσύνη» σε αυτό.",
+    "install_drivers_step_download": "Λήψη από την Apple",
+    "install_drivers_step_install": "Εγκατάσταση (επίτρεψε δικαιώματα διαχειριστή)"
   },
   "certificates": {
     "manage": "Διαχείριση πιστοποιητικών",
@@ -245,8 +264,12 @@
         "Βεβαιωθείτε ότι η συσκευή σας είναι σωστά συνδεδεμένη στον υπολογιστή σας.",
         "Αποσυνδέστε και επανασυνδέστε τη συσκευή. Αν το πρόβλημα παραμένει, δοκιμάστε διαφορετική θύρα USB και καλώδιο."
       ],
-      "not_logged_in": ["Πρώτα συνδεθείτε στο Apple ID σας."],
-      "no_device_selected": ["Επιλέξτε μια συσκευή πριν συνεχίσετε."],
+      "not_logged_in": [
+        "Πρώτα συνδεθείτε στο Apple ID σας."
+      ],
+      "no_device_selected": [
+        "Επιλέξτε μια συσκευή πριν συνεχίσετε."
+      ],
       "anisette": [
         "Βεβαιωθείτε ότι ο υπολογιστής σας είναι συνδεδεμένος στο διαδίκτυο.",
         "Αλλάξτε τον διακομιστή Anisette. Δοκιμάστε αρκετούς διαφορετικούς διακομιστές.",

@@ -9,6 +9,8 @@ import {
   sideloadOperation,
   installSideStoreOperation,
   installLiveContainerOperation,
+  installMuseOperation,
+  installDriversOperation,
   Operation,
   OperationState,
   OperationUpdate,
@@ -22,8 +24,7 @@ import { AppIds } from "./pages/AppIds";
 import { Settings } from "./pages/Settings";
 import { Pairing } from "./pages/Pairing";
 import { getVersion } from "@tauri-apps/api/app";
-import { checkForUpdates } from "./update";
-import logo from "./iloader.svg";
+import logo from "./muse.svg";
 import { GlassCard } from "./components/GlassCard";
 import { useTranslation } from "react-i18next";
 import { usePlatform } from "./PlatformContext";
@@ -68,9 +69,19 @@ function App() {
     fetchVersion();
   }, []);
 
-  useEffect(() => {
-    checkForUpdates();
+  // Windows: Apple's iPhone driver (usbmuxd) must be there before anything works
+  const [driversReady, setDriversReady] = useState<boolean>(true);
+  const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
+  const checkDrivers = useCallback(async () => {
+    try {
+      setDriversReady(await invoke<boolean>("drivers_ready"));
+    } catch {
+      setDriversReady(true);
+    }
   }, []);
+  useEffect(() => {
+    checkDrivers();
+  }, [checkDrivers]);
 
   const shortcutLabel = useCallback(
     (mac: string, windows: string, linux?: string) => {
@@ -185,8 +196,8 @@ function App() {
           <div className="title-block">
             <img src={logo} alt={t("app.logo_alt")} className="logo" />
             <div>
-              <h1 className="title">iloader</h1>
-              <p className="subtitle">{t("subtitle")}</p>
+              <h1 className="title">{t("app.muse_title")}</h1>
+              <p className="subtitle">{t("app.muse_subtitle")}</p>
             </div>
           </div>
           <span className="version-pill">
@@ -198,19 +209,6 @@ function App() {
             className="toolbar-button"
             onClick={async () => {
               try {
-                await openUrl("https://github.com/sponsors/nab138");
-              } catch (error) {
-                console.error("Failed to open GitHub link", error);
-                toast.error(t("app.open_github_failed"));
-              }
-            }}
-          >
-            ❤️ {t("app.donate")}
-          </button>
-          <button
-            className="toolbar-button"
-            onClick={async () => {
-              try {
                 await openUrl("https://github.com/nab138/iloader");
               } catch (error) {
                 console.error("Failed to open GitHub link", error);
@@ -218,7 +216,7 @@ function App() {
               }
             }}
           >
-            {t("app.github")}
+            {t("app.based_on")}
           </button>
         </div>
       </header>
@@ -313,10 +311,42 @@ function App() {
           </section>
           <section className="workspace-section">
             <div className="section-header">
-              <p className="section-label">{t("app.installers")}</p>
-              <span className="section-hint">{t("app.choose_build")}</span>
+              <p className="section-label">Muse</p>
             </div>
             <GlassCard className="panel">
+              {!driversReady && (
+                <div className="action-row single-row">
+                  <p>{t("app.drivers_missing")}</p>
+                  <button
+                    onClick={() => {
+                      startOperation(installDriversOperation, {})
+                        .then(() => checkDrivers().then(() => refreshDevicesRef.current?.()))
+                        .catch((e) => console.error(e));
+                    }}
+                  >
+                    {t("app.install_drivers")}
+                  </button>
+                </div>
+              )}
+              <div className="action-row single-row">
+                <button
+                  className="primary"
+                  onClick={() => {
+                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
+                    startOperation(installMuseOperation, {}).catch((e) => {
+                      console.log(e.type);
+                      console.error(e.message);
+                    });
+                  }}
+                >
+                  {t("app.install_muse")}
+                </button>
+              </div>
+              <p className="section-hint">{t("app.install_muse_hint")}</p>
+              <button className="toolbar-button" onClick={() => setShowAdvanced(!showAdvanced)}>
+                {t("app.advanced")} {showAdvanced ? "▴" : "▾"}
+              </button>
+              {showAdvanced && (
               <div className="action-row single-row">
                 <button
                   onClick={() => {
@@ -395,6 +425,7 @@ function App() {
                   {t("app.import_ipa")}
                 </button>
               </div>
+              )}
             </GlassCard>
           </section>
           <section className="workspace-section">
