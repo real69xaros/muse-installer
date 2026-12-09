@@ -79,11 +79,24 @@ pub async fn install_drivers_operation(handle: AppHandle, window: Window) -> Res
             );
         }
         // the service needs a moment to start listening
-        for _ in 0..20 {
+        let mut ready = false;
+        for _ in 0..60 {
             if drivers_ready().await {
+                ready = true;
                 break;
             }
             tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        }
+        // Not running yet (or Windows asked for a restart, 3010): the driver loads after a restart.
+        if !ready || status.code() == Some(3010) {
+            return op.fail(
+                "install",
+                AppError::Misc(
+                    "Ο driver της Apple εγκαταστάθηκε, αλλά χρειάζεται επανεκκίνηση του υπολογιστή για να φορτώσει. Κάνε επανεκκίνηση και άνοιξε ξανά το Muse Installer.
+
+The Apple driver is installed but needs a PC restart to load. Restart and open the Muse Installer again.".into(),
+                ),
+            );
         }
         op.complete("install")?;
     }
