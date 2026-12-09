@@ -234,41 +234,70 @@ pub async fn install_muse_operation(
             None => return op.fail("install", AppError::NoDeviceSelected),
         }
     };
-    let email = op.fail_if_err("install", SideloaderGuard::take(&sideloader_state).map(|mut g| g.get_mut().get_email().to_string()))?;
+    let email = op.fail_if_err(
+        "install",
+        SideloaderGuard::take(&sideloader_state).map(|mut g| g.get_mut().get_email().to_string()),
+    )?;
+    // Put the pairing file and the signing key inside Muse.app before it is signed:
+    // house_arrest (writing into an app's folder) is broken on some iOS versions/betas,
+    // this way Muse finds them in its own bundle on first launch.
+    let signing = op.fail_if_err("install", signing_payload(&handle, &email, true))?;
+    let mut extra: Vec<(&str, Vec<u8>)> = vec![("MusePairing.plist", device.pairing.clone())];
+    if let Some(s) = &signing {
+        extra.push((MUSE_SIGNING_FILE, s.clone()));
+    }
+    op.fail_if_err("install", inject_into_ipa(&dest, &extra))?;
     op.fail_if_err(
         "install",
         sideload(device_state, sideloader_state, dest.to_string_lossy().to_string()).await,
     )?;
     let _ = tokio::fs::remove_file(&dest).await;
-    // what Muse needs to sign its own updates on the phone (the key never leaves the PC/phone pair)
-    let signing = op.fail_if_err("pairing", signing_payload(&handle, &email))?;
     op.move_on("install", "pairing")?;
-    let info = op.fail_if_err("pairing", get_app_info(&device.info, "Muse").await)?;
-    let Some(info) = info else {
-        return op.fail(
-            "pairing",
-            AppError::HouseArrest(
-                "Muse not found".into(),
-                "The device did not report Muse as installed".into(),
-            ),
-        );
-    };
-    let mut usbmuxd = op.fail_if_err("pairing", get_usbmuxd().await)?;
-    let provider = op.fail_if_err(
-        "pairing",
-        get_provider_from_connection(&device.info, &mut usbmuxd).await,
-    )?;
-    op.fail_if_err(
-        "pairing",
-        place_file(device.pairing, &provider, info.bundle_id.clone(), info.path).await,
-    )?;
-    if let Some(signing) = signing {
-        op.fail_if_err(
-            "pairing",
-            place_file(signing, &provider, info.bundle_id, MUSE_SIGNING_FILE.to_string()).await,
-        )?;
+    // Also drop copies in Documents when the device allows it (best effort; the bundle
+    // copies above are what Muse relies on).
+    if let Ok(Some(info)) = get_app_info(&device.info, "Muse").await
+        && let Ok(mut usbmuxd) = get_usbmuxd().await
+        && let Ok(provider) = get_provider_from_connection(&device.info, &mut usbmuxd).await
+    {
+        if let Err(e) = place_file(device.pairing, &provider, info.bundle_id.clone(), info.path).await {
+            tracing::warn!("house_arrest unavailable, Muse will use the copy in its bundle: {e:?}");
+        } else if let Some(s) = signing {
+            let _ = place_file(s, &provider, info.bundle_id, MUSE_SIGNING_FILE.to_string()).await;
+        }
     }
     op.complete("pairing")?;
+    Ok(())
+}
+
+/// Adds files to `Payload/<App>.app/` inside an (unsigned) .ipa.
+fn inject_into_ipa(ipa: &std::path::Path, files: &[(&str, Vec<u8>)]) -> Result<(), AppError> {
+    use std::io::Write;
+    let err = |m: &str, e: String| AppError::Filesystem(m.into(), e);
+    let app_dir = {
+        let f = std::fs::File::open(ipa).map_err(|e| err("Failed to open Muse.ipa", e.to_string()))?;
+        let z = zip::ZipArchive::new(f).map_err(|e| err("Muse.ipa is not a valid archive", e.to_string()))?;
+        z.file_names()
+            .find_map(|n| {
+                let n = n.ok()?;
+                let rest = n.strip_prefix("Payload/")?;
+                let end = rest.find(".app/")?;
+                Some(format!("Payload/{}.app/", &rest[..end]))
+            })
+            .ok_or_else(|| err("No app inside Muse.ipa", String::new()))?
+    };
+    let f = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(ipa)
+        .map_err(|e| err("Failed to open Muse.ipa", e.to_string()))?;
+    let mut z = zip::ZipWriter::new_append(f).map_err(|e| err("Failed to edit Muse.ipa", e.to_string()))?;
+    let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    for (name, data) in files {
+        z.start_file(format!("{app_dir}{name}"), opts)
+            .map_err(|e| err("Failed to edit Muse.ipa", e.to_string()))?;
+        z.write_all(data).map_err(|e| err("Failed to edit Muse.ipa", e.to_string()))?;
+    }
+    z.finish().map_err(|e| err("Failed to edit Muse.ipa", e.to_string()))?;
     Ok(())
 }
 
@@ -279,7 +308,7 @@ const MACHINE_NAME: &str = "iloader";
 
 /// The certificate's private key (as stored by isideload for this Apple ID) + the names
 /// Muse needs to find the same certificate again. None if no key is stored.
-fn signing_payload(handle: &AppHandle, email: &str) -> Result<Option<Vec<u8>>, AppError> {
+fn signing_payload(handle: &AppHandle, email: &str, create: bool) -> Result<Option<Vec<u8>>, AppError> {
     use sha2::{Digest, Sha256};
     let email = email.to_lowercase();
     let hash: String = Sha256::digest(email.as_bytes()).iter().map(|b| format!("{b:02x}")).collect();
@@ -287,7 +316,26 @@ fn signing_payload(handle: &AppHandle, email: &str) -> Result<Option<Vec<u8>>, A
     let key = storage
         .retrieve_data(&format!("{hash}/key"))
         .map_err(|e| AppError::Storage("Failed to read the signing key".into(), e.to_string()))?;
-    let Some(key) = key else { return Ok(None) };
+    let key = match key {
+        Some(k) => k,
+        // first install with this Apple ID: make the key now (isideload would make the same
+        // kind of key during signing) so it can go into the app before it is signed
+        None if create => {
+            use rsa::pkcs8::EncodePrivateKey;
+            let k = rsa::RsaPrivateKey::new(&mut rand::thread_rng(), 2048)
+                .map_err(|e| AppError::Misc(format!("Failed to create a signing key: {e}")))?;
+            let der = k
+                .to_pkcs8_der()
+                .map_err(|e| AppError::Misc(format!("Failed to encode the signing key: {e}")))?
+                .as_bytes()
+                .to_vec();
+            storage
+                .store_data(&format!("{hash}/key"), &der)
+                .map_err(|e| AppError::Storage("Failed to store the signing key".into(), e.to_string()))?;
+            der
+        }
+        None => return Ok(None),
+    };
     let mut dict = plist::Dictionary::new();
     dict.insert("email".into(), plist::Value::String(email));
     dict.insert("machine_name".into(), plist::Value::String(MACHINE_NAME.into()));
