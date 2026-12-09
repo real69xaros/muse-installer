@@ -183,10 +183,24 @@ pub async fn place_file(
         AppError::HouseArrest("Failed to connect to house arrest".into(), e.to_string())
     })?;
 
-    let mut afc_client = house_arrest_client
-        .vend_documents(bundle_id)
-        .await
-        .map_err(|e| AppError::HouseArrest("Failed to vend documents".into(), e.to_string()))?;
+    // Documents needs UIFileSharingEnabled; apps signed with a free Apple ID are
+    // debuggable, so their whole container (which has /Documents too) can be vended instead.
+    let mut afc_client = match house_arrest_client.vend_documents(bundle_id.clone()).await {
+        Ok(c) => c,
+        Err(docs_err) => HouseArrestClient::connect(provider)
+            .await
+            .map_err(|e| {
+                AppError::HouseArrest("Failed to connect to house arrest".into(), e.to_string())
+            })?
+            .vend_container(bundle_id)
+            .await
+            .map_err(|e| {
+                AppError::HouseArrest(
+                    "Failed to vend documents".into(),
+                    format!("{docs_err} / container: {e}"),
+                )
+            })?,
+    };
 
     let files = path.split(';').map(|s| s.trim()).filter(|s| !s.is_empty());
     for file in files {
