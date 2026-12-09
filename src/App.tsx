@@ -27,9 +27,12 @@ import { getVersion } from "@tauri-apps/api/app";
 import logo from "./muse.svg";
 import { GlassCard } from "./components/GlassCard";
 import { useTranslation } from "react-i18next";
+import { useStore } from "./StoreContext";
 import { usePlatform } from "./PlatformContext";
 
 function App() {
+  // the same anisette server the Apple ID login uses (AppleID.tsx); Muse uses it on the phone too
+  const [anisetteServer] = useStore<string>("anisetteServer3-1", "mac-ani.jkcoxson.com");
   const { t } = useTranslation();
 
   const [operationState, setOperationState] = useState<OperationState | null>(
@@ -333,7 +336,7 @@ function App() {
                   className="primary"
                   onClick={() => {
                     if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
-                    startOperation(installMuseOperation, {}).catch((e) => {
+                    startOperation(installMuseOperation, { anisetteServer }).catch((e) => {
                       console.log(e.type);
                       console.error(e.message);
                     });

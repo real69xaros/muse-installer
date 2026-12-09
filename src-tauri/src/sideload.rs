@@ -217,6 +217,7 @@ pub async fn install_muse_operation(
     window: Window,
     device_state: State<'_, DeviceInfoMutex>,
     sideloader_state: State<'_, SideloaderMutex>,
+    anisette_server: Option<String>,
 ) -> Result<(), AppError> {
     let op = Operation::new("install_muse".to_string(), &window);
     op.start("download")?;
@@ -241,7 +242,7 @@ pub async fn install_muse_operation(
     // Put the pairing file and the signing key inside Muse.app before it is signed:
     // house_arrest (writing into an app's folder) is broken on some iOS versions/betas,
     // this way Muse finds them in its own bundle on first launch.
-    let signing = op.fail_if_err("install", signing_payload(&handle, &email, true))?;
+    let signing = op.fail_if_err("install", signing_payload(&handle, &email, true, anisette_server.as_deref()))?;
     let mut extra: Vec<(&str, Vec<u8>)> = vec![("MusePairing.plist", device.pairing.clone())];
     if let Some(s) = &signing {
         extra.push((MUSE_SIGNING_FILE, s.clone()));
@@ -308,7 +309,12 @@ const MACHINE_NAME: &str = "iloader";
 
 /// The certificate's private key (as stored by isideload for this Apple ID) + the names
 /// Muse needs to find the same certificate again. None if no key is stored.
-fn signing_payload(handle: &AppHandle, email: &str, create: bool) -> Result<Option<Vec<u8>>, AppError> {
+fn signing_payload(
+    handle: &AppHandle,
+    email: &str,
+    create: bool,
+    anisette_server: Option<&str>,
+) -> Result<Option<Vec<u8>>, AppError> {
     use sha2::{Digest, Sha256};
     let email = email.to_lowercase();
     let hash: String = Sha256::digest(email.as_bytes()).iter().map(|b| format!("{b:02x}")).collect();
@@ -340,6 +346,15 @@ fn signing_payload(handle: &AppHandle, email: &str, create: bool) -> Result<Opti
     dict.insert("email".into(), plist::Value::String(email));
     dict.insert("machine_name".into(), plist::Value::String(MACHINE_NAME.into()));
     dict.insert("private_key".into(), plist::Value::Data(key));
+    // Same login as iloader on this PC: its anisette server and its anisette identity
+    // (the provisioned "machine" Apple already knows from the logins here).
+    if let Some(url) = anisette_server.filter(|u| !u.is_empty()) {
+        let url = if url.starts_with("http") { url.to_string() } else { format!("https://{url}") };
+        dict.insert("anisette_url".into(), plist::Value::String(url));
+    }
+    if let Ok(Some(state)) = storage.retrieve_data("anisette_state") {
+        dict.insert("anisette_state".into(), plist::Value::Data(state));
+    }
     let mut out = Vec::new();
     plist::Value::Dictionary(dict)
         .to_writer_xml(&mut out)
