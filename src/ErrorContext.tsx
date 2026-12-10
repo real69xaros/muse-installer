@@ -159,7 +159,7 @@ export const ErrorProvider: React.FC<{ children: React.ReactNode }> = ({
                   components={{
                     discord: (
                       <span
-                        onClick={() => openUrl("https://discord.gg/EA6yVgydBz")}
+                        onClick={() => openUrl("https://discord.gg/XwqKTxD5bQ")}
                         role="link"
                         className="error-link"
                       />
