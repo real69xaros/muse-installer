@@ -12,18 +12,21 @@ const AMDS_URL: &str = "https://swcdn.apple.com/content/downloads/20/49/047-7642
 #[cfg(windows)]
 const AMDS_SHA256: &str = "b60533fb54e7bd81ffc52d99678a9cce04e58cb54a76281bd7b1309f20d360e9";
 
-/// True when usbmuxd answers (Windows: Apple Mobile Device Service on 127.0.0.1:27015).
+/// True when usbmuxd really works (Windows: Apple Mobile Device Service on 127.0.0.1:27015).
+/// An open port is not enough: a stuck service accepts the connection and then drops it
+/// ("device socket io failed"), so ask it for the device list like the real code does.
 #[tauri::command]
 pub async fn drivers_ready() -> bool {
     #[cfg(windows)]
     {
-        tokio::time::timeout(
-            std::time::Duration::from_millis(1500),
-            tokio::net::TcpStream::connect("127.0.0.1:27015"),
-        )
+        tokio::time::timeout(std::time::Duration::from_secs(3), async {
+            let mut c = crate::device::get_usbmuxd().await.ok()?;
+            c.get_devices().await.ok()
+        })
         .await
-        .map(|r| r.is_ok())
-        .unwrap_or(false)
+        .ok()
+        .flatten()
+        .is_some()
     }
     #[cfg(not(windows))]
     {
@@ -37,6 +40,20 @@ pub async fn install_drivers_operation(handle: AppHandle, window: Window) -> Res
     #[cfg(windows)]
     {
         use tauri::Manager;
+        // The service is there but stuck: restarting it (one administrator prompt) is
+        // enough most of the time, no download needed.
+        if service_installed().await {
+            restart_service().await;
+            for _ in 0..20 {
+                if drivers_ready().await {
+                    op.start("download")?;
+                    op.move_on("download", "install")?;
+                    op.complete("install")?;
+                    return Ok(());
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            }
+        }
         op.start("download")?;
         let dest = handle
             .path()
@@ -71,8 +88,11 @@ pub async fn install_drivers_operation(handle: AppHandle, window: Window) -> Res
                 .map_err(|e| AppError::Misc(format!("Failed to start the driver installer: {e}"))),
         )?;
         let _ = tokio::fs::remove_file(&dest).await;
-        // 0 = done, 3010 = done but a restart is suggested
-        if !matches!(status.code(), Some(0) | Some(3010)) {
+        // 0 = done, 3010 = done but a restart is suggested,
+        // 1638 = another version is already installed (from iTunes / Apple Devices): restart it again
+        if status.code() == Some(1638) {
+            restart_service().await;
+        } else if !matches!(status.code(), Some(0) | Some(3010)) {
             return op.fail(
                 "install",
                 AppError::Misc(format!("Driver installer exited with {:?}", status.code())),
@@ -107,6 +127,37 @@ The Apple driver is installed but needs a PC restart to load. Restart and open t
         op.complete("install")?;
     }
     Ok(())
+}
+
+#[cfg(windows)]
+const SERVICE: &str = "Apple Mobile Device Service";
+
+#[cfg(windows)]
+async fn service_installed() -> bool {
+    tokio::process::Command::new("sc")
+        .args(["query", SERVICE])
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .output()
+        .await
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
+/// Restart Apple's service (and make it start with Windows) through one UAC prompt.
+#[cfg(windows)]
+async fn restart_service() {
+    let inner = format!(
+        "Set-Service -Name '{SERVICE}' -StartupType Automatic; Restart-Service -Name '{SERVICE}' -Force"
+    );
+    let outer = format!(
+        "Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile','-Command',\"{}\"",
+        inner
+    );
+    let _ = tokio::process::Command::new("powershell")
+        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &outer])
+        .creation_flags(0x0800_0000)
+        .status()
+        .await;
 }
 
 #[cfg(windows)]

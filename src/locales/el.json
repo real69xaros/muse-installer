@@ -253,8 +253,9 @@
       "canceled": [],
       "operation_update": [],
       "usbmuxd": [
-        "[platform::windows]Βεβαιωθείτε ότι έχετε εγκαταστήσει το ((link:https://apple.co/ms:iTunes)) και ελέγξτε ότι μπορεί να εντοπίσει τη συσκευή σας.",
-        "[platform::windows]Απεγκαταστήστε το iTunes και το Apple Mobile Device Support και, στη συνέχεια, εγκαταστήστε το «Apple Devices» από το Microsoft Store.",
+        "[platform::windows]Το Muse Installer προσπαθεί να φτιάξει μόνο του τον driver της Apple για το iPhone: πάτα «Ναι» όταν τα Windows ζητήσουν δικαιώματα διαχειριστή και μετά ανανέωσε τις συσκευές.",
+        "[platform::windows]Αν συνεχίζει, κάνε επανεκκίνηση στον υπολογιστή, άνοιξε ξανά το Muse Installer και πάτα «Εγκατάσταση driver της Apple» αν εμφανιστεί.",
+        "[platform::mac]Αποσύνδεσε και ξανασύνδεσε το iPhone· αν συνεχίζει, κάνε επανεκκίνηση στο Mac.",
         "[platform::linux]Βεβαιωθείτε ότι το usbmuxd είναι εγκατεστημένο και εκτελείται."
       ],
       "trust": [

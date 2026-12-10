@@ -19,10 +19,12 @@ export const Device = ({
   selectedDevice,
   setSelectedDevice,
   registerRefresh,
+  onUsbmuxdError,
 }: {
   selectedDevice: DeviceInfo | null;
   setSelectedDevice: (device: DeviceInfo | null) => void;
   registerRefresh?: (fn?: () => void) => void;
+  onUsbmuxdError?: () => void;
 }) => {
   const { t } = useTranslation();
   const [devices, setDevices] = useState<DeviceInfo[]>([]);
@@ -140,6 +142,9 @@ export const Device = ({
         setDevices([]);
         selectDevice(null);
         listingDevices.current = false;
+        if (String((e as { type?: string })?.type ?? "").toLowerCase() === "usbmuxd") {
+          onUsbmuxdError?.();
+        }
         reject(e);
       }
     });
@@ -154,7 +159,7 @@ export const Device = ({
       },
       error: (e) => err(t("device.unable_load_devices_prefix"), e),
     });
-  }, [setDevices, selectDevice, t]);
+  }, [setDevices, selectDevice, t, onUsbmuxdError]);
   useEffect(() => {
     loadDevices();
   }, [loadDevices]);

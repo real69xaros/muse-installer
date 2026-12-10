@@ -84,7 +84,7 @@ function App() {
     }
   }, []);
   useEffect(() => {
-    checkDrivers();
+    checkDrivers().then(() => autoFixDriversRef.current());
   }, [checkDrivers]);
 
   const shortcutLabel = useCallback(
@@ -96,6 +96,9 @@ function App() {
     [platform],
   );
 
+  // Windows: when Apple's service is missing or stuck, fix it by itself (once per launch)
+  const autoFixTried = useRef(false);
+  const autoFixDriversRef = useRef<() => void>(() => {});
   const startOperation = useCallback(
     async (
       operation: Operation,
@@ -151,6 +154,19 @@ function App() {
     },
     [setOperationState],
   );
+  autoFixDriversRef.current = () => {
+    if (platform !== "windows" || autoFixTried.current) return;
+    invoke<boolean>("drivers_ready")
+      .then((ok) => {
+        setDriversReady(ok);
+        if (ok || autoFixTried.current) return;
+        autoFixTried.current = true;
+        startOperation(installDriversOperation, {})
+          .then(() => checkDrivers().then(() => refreshDevicesRef.current?.()))
+          .catch((e) => console.error(e));
+      })
+      .catch(() => {});
+  };
 
   const ensuredLoggedIn = useCallback((): boolean => {
     if (loggedInAs) return true;
@@ -300,6 +316,7 @@ function App() {
               <Device
                 selectedDevice={selectedDevice}
                 setSelectedDevice={setSelectedDevice}
+                onUsbmuxdError={() => autoFixDriversRef.current()}
                 registerRefresh={(fn) => {
                   refreshDevicesRef.current = fn ?? null;
                 }}

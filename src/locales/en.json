@@ -254,8 +254,9 @@
       "canceled": [],
       "operation_update": [],
       "usbmuxd": [
-        "[platform::windows]Ensure you have ((link:https://apple.co/ms:iTunes)) installed and check that it can detect your device.",
-        "[platform::windows]Uninstall iTunes and Apple Mobile Device Support, then install \"Apple Devices\" from the Microsoft Store.",
+        "[platform::windows]Muse Installer tries to fix Apple's iPhone driver by itself: press Yes when Windows asks for administrator access, then refresh the devices.",
+        "[platform::windows]Still failing? Restart the PC, open Muse Installer again and press \"Install Apple driver\" if it shows up.",
+        "[platform::mac]Unplug the iPhone and plug it back in; if it still fails, restart the Mac.",
         "[platform::linux]Make sure usbmuxd is installed and running."
       ],
       "trust": [
