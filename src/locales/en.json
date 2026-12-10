@@ -127,7 +127,7 @@
     "sideload_step_install": "Sign & Install App",
     "install_muse_title": "Installing Muse",
     "install_muse_success_title": "Muse is installed!",
-    "install_muse_success_message": "On the iPhone: Settings > General > VPN & Device Management > trust your Apple ID. Then install LocalDevVPN from the App Store, open Muse > Settings > Auto-refresh and enter the same Apple ID. Muse will renew itself every week and install new versions by itself, no PC needed.",
+    "install_muse_success_message": "On the iPhone: Settings > General > VPN & Device Management > trust your Apple ID. Then install WireGuard from the App Store (free), open Muse > Settings > Auto-refresh > “Add the tunnel to WireGuard”, turn on the “Muse” switch and enter the same Apple ID. Muse will renew itself every week and install new versions by itself, no PC needed.",
     "install_muse_step_download": "Download Muse",
     "install_muse_step_install": "Sign & install Muse",
     "install_muse_step_pairing": "Set up auto-refresh and updates",
@@ -312,8 +312,8 @@
     "hide": "Hide",
     "show": "Guide",
     "before_title": "Before you press “Install Muse”",
-    "step1_title": "Get LocalDevVPN on the iPhone",
-    "step1_text": "Free on the App Store. Open it once and allow the VPN. It lets Muse renew itself without a computer.",
+    "step1_title": "Get WireGuard on the iPhone",
+    "step1_text": "Free on the App Store. It lets Muse renew and update itself without a computer.",
     "step2_title": "Connect the iPhone with a cable",
     "step2_text": "Unlock it and tap “Trust” when it asks about this computer.",
     "step3_title": "Sign in with your Apple ID (left)",
@@ -326,7 +326,7 @@
     "step6_title": "Turn on Developer Mode",
     "step6_text": "Settings → Privacy & Security → Developer Mode → on. The iPhone restarts; then tap “Turn On”.",
     "step7_title": "Set up auto-refresh",
-    "step7_text": "Open LocalDevVPN, then Muse → Settings → Auto-refresh → enter the same Apple ID → “Refresh now”.",
+    "step7_text": "Muse → Settings → Auto-refresh → “Add the tunnel to WireGuard” → Allow, turn on the “Muse” switch in WireGuard, then enter the same Apple ID → “Refresh now”.",
     "note": "You only need the computer this one time. After that Muse renews every week and updates by itself."
   }
 }
