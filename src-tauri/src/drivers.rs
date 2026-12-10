@@ -98,9 +98,19 @@ pub async fn install_drivers_operation(handle: AppHandle, window: Window) -> Res
                 AppError::Misc(format!("Driver installer exited with {:?}", status.code())),
             );
         }
-        // the service needs a moment to start listening
+        // The MSI often leaves the service stopped until a reboot: start it now instead.
         let mut ready = false;
-        for _ in 0..60 {
+        for _ in 0..10 {
+            if drivers_ready().await {
+                ready = true;
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        }
+        if !ready {
+            restart_service().await;
+        }
+        for _ in 0..40 {
             if drivers_ready().await {
                 ready = true;
                 break;
@@ -108,7 +118,7 @@ pub async fn install_drivers_operation(handle: AppHandle, window: Window) -> Res
             tokio::time::sleep(std::time::Duration::from_millis(500)).await;
         }
         // Not running yet (or Windows asked for a restart, 3010): the driver loads after a restart.
-        if !ready || status.code() == Some(3010) {
+        if !ready {
             return op.fail(
                 "install",
                 AppError::Misc(

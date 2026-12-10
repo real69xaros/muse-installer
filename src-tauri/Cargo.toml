@@ -1,6 +1,6 @@
 [package]
 name = "iloader"
-version = "1.3.6"
+version = "1.3.7"
 description = "Muse Installer: installs Muse on iPhone (fork of iloader by nab138, MIT)"
 authors = ["nab138"]
 edition = "2024"

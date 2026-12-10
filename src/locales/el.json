@@ -134,7 +134,7 @@
     "install_drivers_success_title": "Ο driver εγκαταστάθηκε",
     "install_drivers_success_message": "Σύνδεσε το iPhone και πάτα «Εμπιστοσύνη» σε αυτό.",
     "install_drivers_step_download": "Λήψη από την Apple",
-    "install_drivers_step_install": "Εγκατάσταση (επίτρεψε δικαιώματα διαχειριστή)"
+    "install_drivers_step_install": "Εγκατάσταση: πάτα «Ναι» στο παράθυρο των Windows (αν δεν το βλέπεις, αναβοσβήνει στη γραμμή εργασιών)"
   },
   "certificates": {
     "manage": "Διαχείριση πιστοποιητικών",

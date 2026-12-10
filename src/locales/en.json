@@ -135,7 +135,7 @@
     "install_drivers_success_title": "Driver installed",
     "install_drivers_success_message": "Plug in your iPhone and tap Trust on it.",
     "install_drivers_step_download": "Download from Apple",
-    "install_drivers_step_install": "Install (allow administrator access)"
+    "install_drivers_step_install": "Install: press Yes in the Windows prompt (if you do not see it, it is flashing in the taskbar)"
   },
   "certificates": {
     "manage": "Manage Certificates",
