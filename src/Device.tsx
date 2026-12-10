@@ -28,6 +28,9 @@ export const Device = ({
 }) => {
   const { t } = useTranslation();
   const [devices, setDevices] = useState<DeviceInfo[]>([]);
+  // kept in a ref so a new callback from the parent does not reload the device list
+  const onUsbmuxdErrorRef = useRef(onUsbmuxdError);
+  onUsbmuxdErrorRef.current = onUsbmuxdError;
   const [waitingToPair, setWaitingToPair] = useState<DeviceInfo | null>(null);
   const [showPairingModal, setShowPairingModal] = useState(false);
 
@@ -143,7 +146,7 @@ export const Device = ({
         selectDevice(null);
         listingDevices.current = false;
         if (String((e as { type?: string })?.type ?? "").toLowerCase() === "usbmuxd") {
-          onUsbmuxdError?.();
+          onUsbmuxdErrorRef.current?.();
         }
         reject(e);
       }
@@ -159,7 +162,7 @@ export const Device = ({
       },
       error: (e) => err(t("device.unable_load_devices_prefix"), e),
     });
-  }, [setDevices, selectDevice, t, onUsbmuxdError]);
+  }, [setDevices, selectDevice, t]);
   useEffect(() => {
     loadDevices();
   }, [loadDevices]);

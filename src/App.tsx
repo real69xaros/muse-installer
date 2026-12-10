@@ -99,6 +99,7 @@ function App() {
   // Windows: when Apple's service is missing or stuck, fix it by itself (once per launch)
   const autoFixTried = useRef(false);
   const autoFixDriversRef = useRef<() => void>(() => {});
+  const autoFixDrivers = useCallback(() => autoFixDriversRef.current(), []);
   const startOperation = useCallback(
     async (
       operation: Operation,
@@ -316,7 +317,7 @@ function App() {
               <Device
                 selectedDevice={selectedDevice}
                 setSelectedDevice={setSelectedDevice}
-                onUsbmuxdError={() => autoFixDriversRef.current()}
+                onUsbmuxdError={autoFixDrivers}
                 registerRefresh={(fn) => {
                   refreshDevicesRef.current = fn ?? null;
                 }}
