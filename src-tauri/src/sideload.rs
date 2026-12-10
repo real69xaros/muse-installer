@@ -352,7 +352,7 @@ fn signing_payload(
         let url = if url.starts_with("http") { url.to_string() } else { format!("https://{url}") };
         dict.insert("anisette_url".into(), plist::Value::String(url));
     }
-    if let Ok(Some(state)) = storage.retrieve_data("anisette_state") {
+    if let Ok(Some(state)) = storage.retrieve_data(isideload::anisette::remote_v3::ANISETTE_STATE_KEY) {
         dict.insert("anisette_state".into(), plist::Value::Data(state));
     }
     let mut out = Vec::new();
